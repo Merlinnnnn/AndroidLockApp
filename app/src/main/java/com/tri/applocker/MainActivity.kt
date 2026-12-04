@@ -1,7 +1,6 @@
 package com.tri.applocker
 
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -32,9 +31,11 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var adapter: AppListAdapter
     private lateinit var bannerServiceStatus: LinearLayout
+    private lateinit var layoutPermissionActions: LinearLayout
     private lateinit var tvServiceTitle: TextView
     private lateinit var tvServiceDesc: TextView
     private lateinit var btnGrantPermission: Button
+    private lateinit var btnUnlockRestricted: Button
     private lateinit var tvLockedCount: TextView
     private lateinit var switchMasterLock: SwitchCompat
     private lateinit var progressBar: ProgressBar
@@ -58,9 +59,11 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         bannerServiceStatus = findViewById(R.id.bannerServiceStatus)
+        layoutPermissionActions = findViewById(R.id.layoutPermissionActions)
         tvServiceTitle = findViewById(R.id.tvServiceTitle)
         tvServiceDesc = findViewById(R.id.tvServiceDesc)
         btnGrantPermission = findViewById(R.id.btnGrantPermission)
+        btnUnlockRestricted = findViewById(R.id.btnUnlockRestricted)
         tvLockedCount = findViewById(R.id.tvLockedCount)
         switchMasterLock = findViewById(R.id.switchMasterLock)
         progressBar = findViewById(R.id.progressBar)
@@ -71,6 +74,7 @@ class MainActivity : AppCompatActivity() {
             AppPreferences.setPackageLocked(this, appItem.packageName, isLocked)
             updateLockedCountText()
             AppLockMonitorService.syncServiceState(this)
+            updatePermissionBanner()
         }
         rvApps.adapter = adapter
 
@@ -84,6 +88,10 @@ class MainActivity : AppCompatActivity() {
 
         btnGrantPermission.setOnClickListener {
             requestMissingPermission()
+        }
+
+        btnUnlockRestricted.setOnClickListener {
+            showRestrictedSettingsHelperDialog()
         }
 
         switchMasterLock.isChecked = AppPreferences.isLockEnabled(this)
@@ -128,70 +136,149 @@ class MainActivity : AppCompatActivity() {
     private fun updatePermissionBanner() {
         val hasUsage = PermissionHelper.hasUsageStatsPermission(this)
         val hasOverlay = PermissionHelper.hasOverlayPermission(this)
+        val showRestrictedBtn = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
         when {
             !hasUsage -> {
                 bannerServiceStatus.visibility = View.VISIBLE
+                layoutPermissionActions.visibility = View.VISIBLE
                 tvServiceTitle.text = "⚠️ Bước 1/2: Cấp quyền Truy cập dữ liệu sử dụng"
                 tvServiceTitle.setTextColor(Color.parseColor("#D97706"))
-                tvServiceDesc.text = "Dùng thay Trợ Năng để KHÔNG bị chặn bởi App Ngân Hàng"
-                btnGrantPermission.visibility = View.VISIBLE
+                tvServiceDesc.text = if (showRestrictedBtn) {
+                    "Nếu máy báo 'Từ chối / Cài đặt bị hạn chế': hãy bấm 'Bật Bước 1' 1 lần trước, sau đó bấm nút 'Bị báo từ chối? Mở khóa' bên dưới."
+                } else {
+                    "Dùng thay Trợ Năng để KHÔNG bị chặn bởi App Ngân Hàng."
+                }
+                btnUnlockRestricted.visibility = if (showRestrictedBtn) View.VISIBLE else View.GONE
                 btnGrantPermission.text = "Bật Bước 1"
             }
             !hasOverlay -> {
                 bannerServiceStatus.visibility = View.VISIBLE
+                layoutPermissionActions.visibility = View.VISIBLE
                 tvServiceTitle.text = "⚠️ Bước 2/2: Cấp quyền Hiển thị trên ứng dụng khác"
                 tvServiceTitle.setTextColor(Color.parseColor("#D97706"))
-                tvServiceDesc.text = "Cho phép bung màn hình nhập mã PIN ngay khi mở app khóa"
-                btnGrantPermission.visibility = View.VISIBLE
+                tvServiceDesc.text = if (showRestrictedBtn) {
+                    "Cho phép bung màn hình nhập PIN. Nếu công tắc bị làm mờ/từ chối, bấm 'Bị báo từ chối? Mở khóa'."
+                } else {
+                    "Cho phép bung màn hình nhập mã PIN ngay khi mở ứng dụng bị khóa."
+                }
+                btnUnlockRestricted.visibility = if (showRestrictedBtn) View.VISIBLE else View.GONE
                 btnGrantPermission.text = "Bật Bước 2"
             }
             else -> {
                 bannerServiceStatus.visibility = View.VISIBLE
+                layoutPermissionActions.visibility = View.GONE
                 val lockedCount = AppPreferences.getLockedPackages(this).size
                 val masterOn = AppPreferences.isLockEnabled(this)
                 if (!masterOn) {
                     tvServiceTitle.text = "⏸ Đang tạm tắt khóa ứng dụng"
                     tvServiceTitle.setTextColor(Color.parseColor("#64748B"))
+                    tvServiceDesc.text = "Tiến trình nền đã dừng hoàn toàn (0% RAM & 0% CPU)"
+                } else if (lockedCount == 0) {
+                    tvServiceTitle.text = "✅ Đã đủ quyền (Tương thích 100% Ngân Hàng)"
+                    tvServiceTitle.setTextColor(Color.parseColor("#059669"))
+                    tvServiceDesc.text = "Hãy gạt công tắc chọn ít nhất 1 ứng dụng bên dưới để bắt đầu khóa"
+                } else {
+                    tvServiceTitle.text = "🛡️ Đang bảo vệ an toàn ($lockedCount ứng dụng)"
+                    tvServiceTitle.setTextColor(Color.parseColor("#059669"))
+                    tvServiceDesc.text = "Tự động ngủ 0% CPU khi tắt màn hình • Vào Ngân Hàng bình thường"
                 }
-                btnGrantPermission.visibility = View.GONE
             }
         }
     }
 
     private fun requestMissingPermission() {
         if (!PermissionHelper.hasUsageStatsPermission(this)) {
-            try {
-                val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+            // Note: Passing package URI to ACTION_USAGE_ACCESS_SETTINGS is rejected on several OEM ROMs when not in Dev mode.
+            // Opening the standard Usage Access list works reliably across Samsung, Xiaomi, OPPO, Vivo, Pixel.
+            val openedSpecific = try {
+                val specificIntent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
                     data = Uri.parse("package:$packageName")
                 }
-                startActivity(intent)
+                if (specificIntent.resolveActivity(packageManager) != null) {
+                    startActivity(specificIntent)
+                    true
+                } else {
+                    false
+                }
             } catch (_: Exception) {
-                startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                false
             }
+
+            if (!openedSpecific) {
+                try {
+                    startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                } catch (_: Exception) {
+                    openAppDetailsPage()
+                }
+            }
+
             Toast.makeText(
                 this,
-                "Tìm 'Khóa Ứng Dụng' và gạt bật Cho phép theo dõi sử dụng",
+                "Chọn 'Khóa Ứng Dụng' -> Gạt bật quyền (Nếu bị báo hạn chế, quay lại bấm nút Mở khóa)",
                 Toast.LENGTH_LONG
             ).show()
             return
         }
 
         if (!PermissionHelper.hasOverlayPermission(this)) {
-            try {
-                val intent = Intent(
+            val openedSpecific = try {
+                val specificIntent = Intent(
                     Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:$packageName")
                 )
-                startActivity(intent)
+                startActivity(specificIntent)
+                true
             } catch (_: Exception) {
-                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+                false
             }
+
+            if (!openedSpecific) {
+                try {
+                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+                } catch (_: Exception) {
+                    openAppDetailsPage()
+                }
+            }
+
             Toast.makeText(
                 this,
-                "Tìm 'Khóa Ứng Dụng' và gạt bật Cho phép hiển thị trên ứng dụng khác",
+                "Chọn 'Khóa Ứng Dụng' -> Cho phép hiển thị trên ứng dụng khác",
                 Toast.LENGTH_LONG
             ).show()
+        }
+    }
+
+    private fun showRestrictedSettingsHelperDialog() {
+        AlertDialog.Builder(this)
+            .setTitle("Mở khóa hạn chế nhanh (5 giây)")
+            .setMessage(
+                "Trên Android 13+, file APK cài ngoài CH Play sẽ bị chặn gạt quyền lần đầu. Cách mở chỉ riêng cho ứng dụng này (các app khác vẫn được bảo vệ 100%):\n\n" +
+                    "1️⃣ Đảm bảo bạn đã bấm 'Bật Bước 1' và thấy thông báo từ chối ít nhất 1 lần.\n" +
+                    "2️⃣ Bấm nút 'Mở Thông Tin App' ngay bên dưới.\n" +
+                    "3️⃣ Chạm dấu 3 chấm dọc (⋮) ở góc trên bên phải màn hình (hoặc kéo xuống cuối trang trên máy Xiaomi) -> Chọn 'Cho phép cài đặt bị hạn chế'.\n" +
+                    "4️⃣ Quay lại đây bấm 'Bật Bước 1' là gạt được ngay!"
+            )
+            .setPositiveButton("Mở Thông Tin App ngay") { _, _ ->
+                openAppDetailsPage()
+            }
+            .setNegativeButton("Đóng", null)
+            .show()
+    }
+
+    private fun openAppDetailsPage() {
+        try {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", packageName, null)
+            }
+            startActivity(intent)
+            Toast.makeText(
+                this,
+                "Bấm dấu ⋮ (góc trên bên phải) -> Cho phép cài đặt bị hạn chế",
+                Toast.LENGTH_LONG
+            ).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Không thể mở trang Thông tin ứng dụng", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -214,11 +301,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun performCompleteWipe(alsoUninstall: Boolean) {
-        // 1. Stop background service immediately
         stopService(Intent(this, AppLockMonitorService::class.java))
         AppLockMonitorService.resetSession()
-
-        // 2. Wipe all SharedPreferences, files, and cache synchronously
         AppPreferences.wipeAllData(this)
 
         if (alsoUninstall) {
@@ -234,7 +318,6 @@ class MainActivity : AppCompatActivity() {
             startActivity(uninstallIntent)
             finishAndRemoveTask()
         } else {
-            // Reset app state via Android OS ActivityManager (wipes entire /data/data/com.tri.applocker)
             val clearedByOs = AppPreferences.clearApplicationUserDataViaOs(this)
             if (!clearedByOs) {
                 Toast.makeText(this, "Đã xóa sạch toàn bộ dữ liệu!", Toast.LENGTH_SHORT).show()

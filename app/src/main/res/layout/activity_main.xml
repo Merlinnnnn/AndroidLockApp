@@ -68,7 +68,7 @@
             android:textSize="12sp" />
     </LinearLayout>
 
-    <!-- Status Banner: UsageStats & Overlay Permissions -->
+    <!-- Status Banner: UsageStats & Overlay Permissions + 1-tap Restricted Settings helper -->
     <LinearLayout
         android:id="@+id/bannerServiceStatus"
         android:layout_width="match_parent"
@@ -76,45 +76,60 @@
         android:layout_marginHorizontal="12dp"
         android:layout_marginTop="10dp"
         android:background="@drawable/bg_card_rounded"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         android:padding="12dp">
 
-        <LinearLayout
-            android:layout_width="0dp"
+        <TextView
+            android:id="@+id/tvServiceTitle"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:text="Kiểm tra quyền hệ thống..."
+            android:textColor="@color/warning_text"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/tvServiceTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Kiểm tra quyền hệ thống..."
-                android:textColor="@color/warning_text"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+        <TextView
+            android:id="@+id/tvServiceDesc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Không dùng Trợ Năng -> Vào mọi App Ngân Hàng bình thường"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
 
-            <TextView
-                android:id="@+id/tvServiceDesc"
+        <LinearLayout
+            android:id="@+id/layoutPermissionActions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnUnlockRestricted"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Bị báo từ chối? Mở khóa"
+                android:textAllCaps="false"
+                android:textColor="@color/primary"
+                android:textSize="11.5sp" />
+
+            <Button
+                android:id="@+id/btnGrantPermission"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Không dùng Trợ Năng -> Vào mọi App Ngân Hàng bình thường"
-                android:textColor="@color/text_secondary"
+                android:layout_height="38dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="14dp"
+                android:text="Cấp quyền"
+                android:textAllCaps="false"
                 android:textSize="12sp" />
         </LinearLayout>
-
-        <Button
-            android:id="@+id/btnGrantPermission"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:layout_marginStart="8dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:text="Cấp quyền"
-            android:textAllCaps="false"
-            android:textSize="12sp" />
     </LinearLayout>
 
     <!-- Master Switch + Count -->
