@@ -1,0 +1,8 @@
+/.gradle
+/.kotlin
+/local.properties
+/.idea
+/build
+/app/build
+*.iml
+inst_user_settings.tmp

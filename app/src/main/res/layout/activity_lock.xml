@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/lock_bg"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <Space
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <ImageView
+        android:id="@+id/ivTargetAppIcon"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
+        android:contentDescription="App Icon"
+        android:src="@drawable/ic_app_logo" />
+
+    <TextView
+        android:id="@+id/tvTargetAppName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="Ứng dụng đã khóa"
+        android:textColor="@color/white"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvPrompt"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="Nhập mã PIN để tiếp tục"
+        android:textColor="#94A3B8"
+        android:textSize="14sp" />
+
+    <LinearLayout
+        android:id="@+id/pinDotsContainer"
+        android:layout_width="wrap_content"
+        android:layout_height="32dp"
+        android:layout_marginTop="24dp"
+        android:gravity="center"
+        android:orientation="horizontal" />
+
+    <Space
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- Numeric Keypad 3x4 -->
+    <GridLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:alignmentMode="alignMargins"
+        android:columnCount="3"
+        android:rowCount="4"
+        android:useDefaultMargins="false">
+
+        <TextView android:id="@+id/btn1" style="@style/KeypadButtonStyle" android:text="1" />
+        <TextView android:id="@+id/btn2" style="@style/KeypadButtonStyle" android:text="2" />
+        <TextView android:id="@+id/btn3" style="@style/KeypadButtonStyle" android:text="3" />
+
+        <TextView android:id="@+id/btn4" style="@style/KeypadButtonStyle" android:text="4" />
+        <TextView android:id="@+id/btn5" style="@style/KeypadButtonStyle" android:text="5" />
+        <TextView android:id="@+id/btn6" style="@style/KeypadButtonStyle" android:text="6" />
+
+        <TextView android:id="@+id/btn7" style="@style/KeypadButtonStyle" android:text="7" />
+        <TextView android:id="@+id/btn8" style="@style/KeypadButtonStyle" android:text="8" />
+        <TextView android:id="@+id/btn9" style="@style/KeypadButtonStyle" android:text="9" />
+
+        <TextView
+            android:id="@+id/btnExit"
+            style="@style/KeypadButtonStyle"
+            android:text="Thoát"
+            android:textColor="#94A3B8"
+            android:textSize="14sp" />
+        <TextView android:id="@+id/btn0" style="@style/KeypadButtonStyle" android:text="0" />
+        <TextView
+            android:id="@+id/btnBackspace"
+            style="@style/KeypadButtonStyle"
+            android:text="⌫"
+            android:textSize="22sp" />
+    </GridLayout>
+
+    <Space
+        android:layout_width="match_parent"
+        android:layout_height="24dp" />
+
+</LinearLayout>
